@@ -1,0 +1,12 @@
+/rwa
+/rwa.exe
+/rwa.yaml
+/.deps/
+/dist/
+*.db
+*.db.lock
+*.test
+*.out
+/internal/e2e/contracts/out/
+/internal/e2e/contracts/cache/
+/internal/e2e/contracts/broadcast/

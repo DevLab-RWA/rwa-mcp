@@ -1,0 +1,25 @@
+# The server uses the nodes saved by rwa setup. To use others, delete the first # of these lines:
+#networks:
+#  ethereum: "https://mainnet.infura.io/v3/${INFURA_API_KEY}"
+#  base: "https://base-mainnet.infura.io/v3/${INFURA_API_KEY}"
+
+# The state file of rwa watch, for list_alerts
+#watchState: rwa-watch.db
+
+# With false, get_disclosure reads the link but does not open it
+downloadDisclosures: true
+
+limits:
+  callsPerMinute: 30
+  timeout: 5m
+  responseBytes: 500000
+
+# The agent can use only the projects and Safes listed here
+#prepareTransactions:
+#  enabled: true
+#  projects:
+#    - name: gold
+#      network: base
+#      token: "0x1111111111111111111111111111111111111111"
+#      safes: ["0x2222222222222222222222222222222222222222"]
+#      incomeDistributor: "0x3333333333333333333333333333333333333333"

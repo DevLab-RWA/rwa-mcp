@@ -1,0 +1,106 @@
+{
+  "disclosureVersion": "0.1",
+  "subject": {
+    "chainId": 31337,
+    "token": "0x1111111111111111111111111111111111111111"
+  },
+  "issuedAt": "2026-12-01T09:00:00Z",
+  "identity": {
+    "structure": "share",
+    "structureClass": "direct",
+    "issuer": {
+      "name": "Example Bill Fund",
+      "jurisdiction": "LU"
+    },
+    "chain": [
+      {
+        "role": "fund",
+        "name": "Example Bill Fund",
+        "jurisdiction": "LU"
+      },
+      {
+        "role": "custodian",
+        "name": "Sample Custody House",
+        "jurisdiction": "LU"
+      },
+      {
+        "role": "administrator",
+        "name": "Placeholder Fund Services",
+        "jurisdiction": "LU"
+      },
+      {
+        "role": "underlying",
+        "name": "Short-term government bills",
+        "jurisdiction": "LU"
+      }
+    ],
+    "holderRights": "Each token is one fund share with a pro-rata right to the net assets of the fund and to the income it distributes.",
+    "bankruptcyRemote": {
+      "status": "not_assessed"
+    }
+  },
+  "terms": {
+    "redemption": {
+      "available": true,
+      "eligible": "allowlisted-holders",
+      "minimum": {
+        "amount": "1000",
+        "unit": "USD"
+      },
+      "frequency": "daily",
+      "settlement": {
+        "maxDuration": "P3D",
+        "calendar": "business-days"
+      },
+      "currency": "USDC",
+      "issuerObligated": true,
+      "suspension": {
+        "allowed": true,
+        "terms": {
+          "uri": "https://example.com/treasury-fund-terms.pdf",
+          "sha256": "f3d43017671ffe08c2943b66aadc729a993e58b781d4c92c459c41ca7c8e020e"
+        }
+      }
+    },
+    "fees": [
+      {
+        "kind": "management",
+        "rate": "0.0015",
+        "payer": "vehicle"
+      }
+    ]
+  },
+  "compliance": {
+    "eligibility": "Investors whom the issuer approved after an identity check.",
+    "transferRestrictions": [
+      {
+        "type": "allowlist",
+        "registry": "0x2222222222222222222222222222222222222222"
+      }
+    ]
+  },
+  "backing": {
+    "custodian": {
+      "name": "Sample Custody House",
+      "jurisdiction": "LU"
+    },
+    "auditor": {
+      "name": "Placeholder Asset Auditors",
+      "address": "0x3333333333333333333333333333333333333333"
+    },
+    "attestation": "auditor-signed-mint"
+  },
+  "controls": {
+    "mint": "auditor-attested",
+    "burn": "auditor-attested",
+    "pause": true,
+    "freeze": true,
+    "forcedTransfer": true,
+    "upgradeable": false,
+    "auditorChangeDelay": "P7D",
+    "oracles": [
+      "0x4444444444444444444444444444444444444444"
+    ],
+    "bridges": []
+  }
+}
