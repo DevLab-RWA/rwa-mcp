@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -48,6 +49,38 @@ func TestArguments(t *testing.T) {
 	}
 	if raw, _ := os.ReadFile(existing); string(raw) != "keep" {
 		t.Error("the existing file was changed")
+	}
+}
+
+func TestEndlessAnswers(t *testing.T) {
+	word := "0x" + strings.Repeat("0", 64)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			ID     json.RawMessage
+			Method string
+		}
+		if err := json.NewDecoder(r.Body).Decode(&q); err != nil {
+			t.Error(err)
+		}
+		var result any = word
+		switch q.Method {
+		case "eth_chainId":
+			result = "0x1"
+		case "eth_getBlockByNumber":
+			result = map[string]any{"number": "0x64", "hash": word, "parentHash": word, "timestamp": "0x60000000"}
+		case "eth_getCode":
+			result = "0x00"
+		case "eth_getLogs":
+			result = []any{}
+		case "eth_call":
+			result = "0x" + strings.Repeat("00", 200<<10)
+		}
+		json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": q.ID, "result": result})
+	}))
+	defer s.Close()
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"token", usdc, "--rpc", s.URL}, nil, &stdout, &stderr); code == exitOK || !strings.Contains(stderr.String(), "too much data") {
+		t.Errorf("%d %s%s", code, &stdout, &stderr)
 	}
 }
 
