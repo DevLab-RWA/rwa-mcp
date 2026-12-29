@@ -53,6 +53,21 @@ func TestCheckNamesAMissingFolder(t *testing.T) {
 	}
 }
 
+// The settings of the current rwa-watch must work here too
+func TestOtherContracts(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	text := "targets:\n  - {name: a, type: contract, chainId: 1, address: \"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\", rpc: \"https://127.0.0.1:1\"}\n"
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var out bytes.Buffer
+	if Run(ctx, []string{"check", "--config", path}, "test", os.LookupEnv, &out, &out); !strings.Contains(out.String(), "the settings are valid") {
+		t.Error(out.String())
+	}
+}
+
 func TestFailureHidesTheKey(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	text := "targets:\n  - {name: a, chainId: 1, address: \"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\", rpc: \"https://127.0.0.1:1/${KEY}\", confirmations: 0}\n"

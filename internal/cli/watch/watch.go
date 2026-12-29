@@ -31,7 +31,7 @@ const (
 	exitFailed = 2
 )
 
-const usage = `rwa watch tells you when the rights, code, price or supply of a token change.
+const usage = `rwa watch tells you when the rights, code, price or supply of a token change, or the rights and code of another contract.
 
 Usage:
   rwa watch check   --config <file> [--send-test]
@@ -40,7 +40,7 @@ Usage:
   rwa watch replay  --config <file> --target <name> --from-block <n> --to-block <n> [--step <n>] [--format text|json]
 
 check   tests the settings and the nodes and lists undelivered events
-once    checks every token one time and prints the events; the exit status is 1 if there are any
+once    checks every target one time and prints the events; the exit status is 1 if there are any
 run     keeps checking and sends the events to the recipients
 replay  shows what the rules would have reported in past blocks; needs an archive node
 `
@@ -181,12 +181,9 @@ func notes(res watch.Result) []string {
 	return slices.DeleteFunc(slices.Clone(res.Notes), func(n string) bool { return strings.Contains(n, "applies only to") })
 }
 
-// staleAfter is the age of a settled block that points to a stuck node or chain
-const staleAfter = 6 * time.Hour
-
 func describe(res watch.Result) string {
 	text := progress(res)
-	if at := time.Unix(int64(res.Time), 0); time.Since(at) > staleAfter {
+	if at := time.Unix(int64(res.Time), 0); time.Since(at) > watch.StaleAfter {
 		text += "; this block is from " + at.UTC().Format(time.RFC3339) + ", so the node may be stuck"
 	}
 	return text
@@ -210,7 +207,7 @@ func (a *app) once(ctx context.Context) int {
 		w, err := a.watcher(t, recipients)
 		var res watch.Result
 		if err == nil {
-			a.log("%s: reading the token, this can take a few minutes", t.Name)
+			a.log("%s: reading the chain, this can take a few minutes", t.Name)
 			res, err = w.Cycle(ctx)
 		}
 		if err != nil {
@@ -277,7 +274,7 @@ func (a *app) serve(ctx context.Context) error {
 				metrics.Set("rwa_watch_last_success_timestamp_seconds", float64(time.Now().Unix()), "target", t.Name)
 				metrics.Set("rwa_watch_last_block", float64(res.Block), "target", t.Name)
 				metrics.Set("rwa_watch_last_block_timestamp_seconds", float64(res.Time), "target", t.Name)
-				if !res.Same || time.Since(time.Unix(int64(res.Time), 0)) > staleAfter {
+				if !res.Same || time.Since(time.Unix(int64(res.Time), 0)) > watch.StaleAfter {
 					a.log("%s: %s", t.Name, describe(res))
 					list := notes(res)
 					if now := strings.Join(list, "\n"); now != last {
@@ -297,7 +294,7 @@ func (a *app) serve(ctx context.Context) error {
 			})
 		})
 	}
-	a.log("tokens to watch: %d; press Ctrl+C to stop", len(a.config.Targets))
+	a.log("targets to watch: %d; press Ctrl+C to stop", len(a.config.Targets))
 	for {
 		a.deliver(ctx, senders, metrics)
 		waiting := map[string]int{}
@@ -333,7 +330,7 @@ func (a *app) check(ctx context.Context, sendTest bool) int {
 		w, err := a.watcher(t, nil)
 		var res watch.Result
 		if err == nil {
-			a.log("%s: reading the token, this can take a few minutes", t.Name)
+			a.log("%s: reading the chain, this can take a few minutes", t.Name)
 			w.State = &watch.Memory{}
 			res, err = w.Cycle(ctx)
 		}
@@ -341,7 +338,7 @@ func (a *app) check(ctx context.Context, sendTest bool) int {
 			problem("%s: %v", t.Name, err)
 			continue
 		}
-		fmt.Fprintf(a.stdout, "OK       %s: the token was read at block %d\n", t.Name, res.Block)
+		fmt.Fprintf(a.stdout, "OK       %s: read at block %d\n", t.Name, res.Block)
 		for _, n := range res.Notes {
 			fmt.Fprintf(a.stdout, "note     %s: %s\n", t.Name, event.Clean(n, 500))
 		}
@@ -404,9 +401,15 @@ func (a *app) replay(ctx context.Context, name string, from, to, step uint64, fa
 		return fail(err)
 	}
 	w.State = &watch.Memory{}
-	status := exitOK
+	status, noted := exitOK, map[string]bool{}
 	err = w.Replay(ctx, from, to, step, func(res watch.Result) {
 		a.log("%s: %s", w.Target.Name, progress(res))
+		for _, n := range notes(res) {
+			if !noted[n] {
+				noted[n] = true
+				a.log("%s: %s", w.Target.Name, n)
+			}
+		}
 		for _, e := range res.Events {
 			status = exitEvents
 			if err := sink.Print(a.stdout, e, a.json); err != nil {

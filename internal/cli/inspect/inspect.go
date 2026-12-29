@@ -186,7 +186,7 @@ func token(args []string, version string, stdout, stderr io.Writer) error {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	fmt.Fprintln(stderr, "Reading the token. This can take a few minutes on a free plan.")
-	rep, err := engine.Inspect(ctx, backend, opts)
+	rep, err := engine.Inspect(ctx, collect.Limit(backend), opts)
 	if err != nil {
 		return err
 	}

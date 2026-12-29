@@ -13,7 +13,7 @@ import (
 )
 
 type alertsIn struct {
-	Target          string `json:"target,omitempty" jsonschema:"name of the token in the settings of rwa-watch, or its address; all tokens by default"`
+	Target          string `json:"target,omitempty" jsonschema:"name of the token or contract in the settings of rwa-watch, or its address; all of them by default"`
 	Since           string `json:"since,omitempty" jsonschema:"start of the period, such as 2027-01-31 or 2027-01-31T09:00:00Z; seven days ago by default"`
 	Until           string `json:"until,omitempty" jsonschema:"end of the period, not included; now by default"`
 	MinSeverity     string `json:"minSeverity,omitempty" jsonschema:"info, medium or high; info by default"`
